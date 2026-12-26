@@ -21,6 +21,7 @@ const (
 	envKeyUserConfigPath     = "CONFIG_PATH"
 	envKeyGenerateSummaryIds = "GENERATE_SUMMARY_IDS"
 	envKeyDeckRelayUrl       = "DECK_RELAY_URL"
+	envKeyStashPublicUrl     = "STASH_PUBLIC_URL"
 )
 
 type ApplicationConfig struct {
@@ -37,6 +38,7 @@ type ApplicationConfig struct {
 	ConfigPath         string
 	GenerateSummaryIds bool
 	DeckRelayUrl       string
+	StashPublicUrl     string
 }
 
 var applicationConfig ApplicationConfig
@@ -81,6 +83,9 @@ func Init() {
 	pflag.String(envKeyDeckRelayUrl, "", "Url of a relay that receives HereSphere playback events (empty: off)")
 	_ = viper.BindPFlag(envKeyDeckRelayUrl, pflag.Lookup(envKeyDeckRelayUrl))
 
+	pflag.String(envKeyStashPublicUrl, "", "Url that players use to reach Stash, when STASH_GRAPHQL_URL is an internal address (empty: same as STASH_GRAPHQL_URL)")
+	_ = viper.BindPFlag(envKeyStashPublicUrl, pflag.Lookup(envKeyStashPublicUrl))
+
 	pflag.BoolP("help", "h", false, "Display usage information")
 	_ = viper.BindPFlag("help", pflag.Lookup("help"))
 
@@ -106,6 +111,7 @@ func Init() {
 	applicationConfig.ConfigPath = viper.GetString(envKeyUserConfigPath)
 	applicationConfig.GenerateSummaryIds = viper.GetBool(envKeyGenerateSummaryIds)
 	applicationConfig.DeckRelayUrl = viper.GetString(envKeyDeckRelayUrl)
+	applicationConfig.StashPublicUrl = viper.GetString(envKeyStashPublicUrl)
 
 }
 
@@ -118,5 +124,6 @@ func (a ApplicationConfig) Redacted() ApplicationConfig {
 	a.StashApiKey = Redacted(a.StashApiKey)
 	a.ConfigPath = Redacted(a.ConfigPath)
 	a.DeckRelayUrl = Redacted(a.DeckRelayUrl)
+	a.StashPublicUrl = Redacted(a.StashPublicUrl)
 	return a
 }

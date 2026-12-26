@@ -21,12 +21,15 @@ func Run(ctx context.Context) error {
 
 	log.Info().Str("config", fmt.Sprintf("%+v", config.Application().Redacted())).Send()
 
-	stashClient := stash.NewClient(config.Application().StashGraphQLUrl, config.Application().StashApiKey)
+	stashClient, err := stash.NewClient(config.Application().StashGraphQLUrl, config.Application().StashApiKey, config.Application().StashPublicUrl)
+	if err != nil {
+		return fmt.Errorf("stash client: %w", err)
+	}
 	logVersions(ctx, stashClient)
 
 	libraryService := library.NewService(stashClient)
 
-	err := server.Listen(ctx, config.Application().ListenAddress, libraryService)
+	err = server.Listen(ctx, config.Application().ListenAddress, libraryService)
 	if err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
