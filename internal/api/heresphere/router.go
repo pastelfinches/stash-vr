@@ -6,12 +6,16 @@ import (
 	"net/http"
 	"net/url"
 	"stash-vr/internal/api/internal"
+	"stash-vr/internal/config"
 	"stash-vr/internal/library"
 	"stash-vr/internal/static"
 )
 
 func Router(libraryService *library.Service) http.Handler {
-	httpHandler := httpHandler{libraryService: libraryService}
+	httpHandler := httpHandler{
+		libraryService: libraryService,
+		forwarder:      newForwarder(config.Application().DeckRelayUrl),
+	}
 	r := chi.NewRouter()
 	r.Use(middleware.SetHeader("HereSphere-JSON-Version", "1"))
 	r.Post("/", internal.LogRoute("index", httpHandler.indexHandler))

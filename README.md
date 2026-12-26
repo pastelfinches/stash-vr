@@ -73,6 +73,8 @@ Example: Connect to Stash running on stash-host:9999 with api key XXX and set St
 * `FORCE_HTTPS`
   * Default: `false`
   * Force Stash-VR to use HTTPS. Useful as a last resort attempt if you're having issues with Stash-VR behind a reverse proxy. 
+* `DECK_RELAY_URL`
+  * Url of a relay that should receive HereSphere playback events. Each event is posted to `<url>/v1/heresphere/event/<sceneId>` with the headset address in `X-Forwarded-For`. Empty (default): off.
 </details>
 
 ## Usage

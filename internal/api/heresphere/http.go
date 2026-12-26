@@ -2,9 +2,11 @@ package heresphere
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
+	"io"
 	"net/http"
 	"net/url"
 	"stash-vr/internal/api/internal"
@@ -12,11 +14,15 @@ import (
 	"stash-vr/internal/stash"
 	"stash-vr/internal/util"
 	"strings"
+	"sync"
 )
 
 type httpHandler struct {
 	libraryService *library.Service
-	ps             *playbackState
+	forwarder      *forwarder // nil when no relay is configured
+
+	mu sync.Mutex // guards ps and the playbackState it points to
+	ps *playbackState
 }
 
 var minPlayFraction *float64
@@ -253,7 +259,11 @@ func (h *httpHandler) processIncomingTags(ctx context.Context, videoId string, v
 func (h *httpHandler) eventsHandler(w http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
-	ev, err := internal.UnmarshalBody[playbackEvent](req)
+	var ev playbackEvent
+	body, err := io.ReadAll(req.Body)
+	if err == nil {
+		err = json.Unmarshal(body, &ev)
+	}
 	if err != nil {
 		log.Ctx(ctx).Error().Err(err).Msg("failed to parse event body")
 		w.WriteHeader(http.StatusBadRequest)
@@ -262,6 +272,13 @@ func (h *httpHandler) eventsHandler(w http.ResponseWriter, req *http.Request) {
 
 	parts := strings.Split(ev.Id, "/")
 	videoId := parts[len(parts)-1]
+
+	// Forward before the Stash lookup: the relay must see every event, and in
+	// the order they arrived.
+	if h.forwarder != nil {
+		h.forwarder.enqueue(forwardedEvent{sceneId: videoId, clientIP: clientAddress(req), body: body})
+	}
+
 	vd, err := h.libraryService.GetScene(ctx, videoId, false)
 	if err != nil {
 		log.Ctx(ctx).Warn().Err(err).Msg("Failed to get scene from event")
@@ -270,6 +287,9 @@ func (h *httpHandler) eventsHandler(w http.ResponseWriter, req *http.Request) {
 	}
 
 	log.Ctx(ctx).Debug().Str("id", ev.Id).Str("event", ev.Event.String()).Send()
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	switch ev.Event {
 	case evPlay:

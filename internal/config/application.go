@@ -20,6 +20,7 @@ const (
 	envKeyExcludeSortName    = "EXCLUDE_SORT_NAME"
 	envKeyUserConfigPath     = "CONFIG_PATH"
 	envKeyGenerateSummaryIds = "GENERATE_SUMMARY_IDS"
+	envKeyDeckRelayUrl       = "DECK_RELAY_URL"
 )
 
 type ApplicationConfig struct {
@@ -35,6 +36,7 @@ type ApplicationConfig struct {
 	ExcludeSortName    string
 	ConfigPath         string
 	GenerateSummaryIds bool
+	DeckRelayUrl       string
 }
 
 var applicationConfig ApplicationConfig
@@ -76,6 +78,9 @@ func Init() {
 	pflag.String(envKeyGenerateSummaryIds, "", "Generate summary ids for categorized tags")
 	_ = viper.BindPFlag(envKeyGenerateSummaryIds, pflag.Lookup(envKeyGenerateSummaryIds))
 
+	pflag.String(envKeyDeckRelayUrl, "", "Url of a relay that receives HereSphere playback events (empty: off)")
+	_ = viper.BindPFlag(envKeyDeckRelayUrl, pflag.Lookup(envKeyDeckRelayUrl))
+
 	pflag.BoolP("help", "h", false, "Display usage information")
 	_ = viper.BindPFlag("help", pflag.Lookup("help"))
 
@@ -100,6 +105,7 @@ func Init() {
 	applicationConfig.ExcludeSortName = viper.GetString(envKeyExcludeSortName)
 	applicationConfig.ConfigPath = viper.GetString(envKeyUserConfigPath)
 	applicationConfig.GenerateSummaryIds = viper.GetBool(envKeyGenerateSummaryIds)
+	applicationConfig.DeckRelayUrl = viper.GetString(envKeyDeckRelayUrl)
 
 }
 
@@ -111,5 +117,6 @@ func (a ApplicationConfig) Redacted() ApplicationConfig {
 	a.StashGraphQLUrl = Redacted(a.StashGraphQLUrl)
 	a.StashApiKey = Redacted(a.StashApiKey)
 	a.ConfigPath = Redacted(a.ConfigPath)
+	a.DeckRelayUrl = Redacted(a.DeckRelayUrl)
 	return a
 }
